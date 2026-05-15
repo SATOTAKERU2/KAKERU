@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KAKERU">
+<title>KAKERU</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-sec: #f5f5f3;
+    --bg-ter: #ebebea;
+    --text: #1a1a1a;
+    --text-sec: #6b6b68;
+    --text-ter: #b0b0ad;
+    --border: rgba(0,0,0,0.1);
+    --border-sec: rgba(0,0,0,0.2);
+    --accent: #E24B4A;
+    --accent2: #D4537E;
+    --blue: #378ADD;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414;
+      --bg-sec: #1e1e1c;
+      --bg-ter: #282826;
+      --text: #f0ede8;
+      --text-sec: #8a8a85;
+      --text-ter: #444;
+      --border: rgba(255,255,255,0.08);
+      --border-sec: rgba(255,255,255,0.18);
+    }
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* STATUS BAR AREA */
+  .status-bar {
+    background: var(--bg);
+    height: env(safe-area-inset-top, 0px);
+    flex-shrink: 0;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px 10px;
+    border-bottom: 0.5px solid var(--border);
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+
+  .topbar h1 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: var(--text);
+  }
+
+  .topbar .sub {
+    font-size: 9px;
+    color: var(--text-sec);
+    letter-spacing: 0.1em;
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    padding: 10px 16px 0;
+    gap: 6px;
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    background: var(--bg-sec);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-sec);
+    transition: all 0.15s;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  .tab.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  /* SCROLL CONTENT */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 16px calc(16px + var(--safe-bottom));
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* FIELDS */
+  .field-group { margin-bottom: 14px; }
+
+  .field-label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-sec);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .field-label .var {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .input-wrap { position: relative; }
+
+  .input-wrap input {
+    width: 100%;
+    padding: 11px 38px 11px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 16px; /* 16px prevents iOS zoom */
+    background: var(--bg-sec);
+    color: var(--text);
+    border: 0.5px solid var(--border-sec);
+    border-radius: var(--radius-md);
+    outline: none;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+    -webkit-appearance: none;
+  }
+
+  .input-wrap input::-webkit-outer-spin-button,
+  .input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .input-wrap input:focus {
+    border-color: var(--text);
+    background: var(--bg);
+  }
+
+  .input-unit {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: var(--text-ter);
+    pointer-events: none;
+  }
+
+  /* ARTWORK BLOCK */
+  .artwork-block {
+    background: var(--bg-sec);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 0.5px solid var(--border);
+  }
+
+  .artwork-block-title {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--text-sec);
+    margin-bottom: 12px;
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 0.5px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  /* RESULT */
+  .result-area { display: none; }
+  .result-area.visible { display: block; }
+
+  .result-header {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--text-sec);
+    margin-bottom: 12px;
+    padding-top: 20px;
+    border-top: 0.5px solid var(--border);
+    margin-top: 20px;
+  }
+
+  .result-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .result-label {
+    font-size: 10px;
+    color: var(--text-sec);
+    min-width: 80px;
+    line-height: 1.6;
+  }
+
+  .result-value {
+    font-size: 40px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .result-unit {
+    font-size: 14px;
+    color: var(--text-sec);
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .result-card {
+    background: var(--bg-sec);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    border: 0.5px solid var(--border);
+  }
+
+  .result-card-label {
+    font-size: 9px;
+    color: var(--text-sec);
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+    line-height: 1.5;
+  }
+
+  .result-card-value {
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .result-card-unit {
+    font-size: 11px;
+    color: var(--text-sec);
+    margin-left: 3px;
+  }
+
+  .formula-trace {
+    font-size: 10px;
+    color: var(--text-ter);
+    letter-spacing: 0.02em;
+    line-height: 1.9;
+  }
+
+  .formula-trace strong { color: var(--text-sec); }
+
+  /* VIS */
+  .vis-wrap {
+    margin-top: 16px;
+    background: var(--bg-sec);
+    border-radius: var(--radius-lg);
+    padding: 10px;
+    border: 0.5px solid var(--border);
+  }
+
+  svg text { font-family: 'DM Mono', monospace; }
+
+  /* COPY BUTTON */
+  .copy-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .copy-btn {
+    flex: 1;
+    padding: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    border-radius: var(--radius-md);
+    border: 0.5px solid var(--border-sec);
+    background: var(--bg-sec);
+    color: var(--text-sec);
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .copy-btn:active { transform: scale(0.97); background: var(--bg-ter); }
+  .copy-btn.copied { color: #1D9E75; border-color: #1D9E75; }
+</style>
+</head>
+<body>
+
+<div class="status-bar"></div>
+
+<div class="topbar">
+  <h1>KAKERU</h1>
+  <div class="sub">ART INSTALLATION<br>SUPPORT APP</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('single')">SINGLE<br><span style="font-size:9px;opacity:0.7">単作品</span></button>
+  <button class="tab" onclick="switchTab('pair')">VERTICAL PAIR<br><span style="font-size:9px;opacity:0.7">上下2作品</span></button>
+</div>
+
+<div class="content">
+
+  <!-- SINGLE -->
+  <div class="section active" id="sec-single">
+    <div style="height:14px"></div>
+
+    <div class="field-group">
+      <div class="field-label"><span class="var">C</span> — 作品中心高さ / center height</div>
+      <div class="input-wrap">
+        <input type="number" id="s-C" placeholder="1500" inputmode="numeric" min="0" step="1" oninput="calcSingle()">
+        <span class="input-unit">mm</span>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <div class="field-label"><span class="var">H</span> — 作品高さ</div>
+        <div class="input-wrap">
+          <input type="number" id="s-H" placeholder="800" inputmode="numeric" min="0" step="1" oninput="calcSingle()">
+          <span class="input-unit">mm</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span class="var">D</span> — 吊り金具位置</div>
+        <div class="input-wrap">
+          <input type="number" id="s-D" placeholder="50" inputmode="numeric" min="0" step="1" oninput="calcSingle()">
+          <span class="input-unit">mm</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-area" id="res-single">
+      <div class="result-header">RESULT / スクリューポイント</div>
+      <div class="result-main">
+        <span class="result-label">screw height<br>ビス高さ</span>
+        <span class="result-value" id="res-S">—</span>
+        <span class="result-unit">mm</span>
+      </div>
+      <div class="copy-row">
+        <button class="copy-btn" id="copy-s" onclick="copyResult('res-S','copy-s')">コピー</button>
+      </div>
+      <div class="formula-trace" id="trace-single" style="margin-top:12px"></div>
+      <div class="vis-wrap">
+        <svg id="svg-single" width="100%" height="180" viewBox="0 0 340 180">
+          <rect x="20" y="8" width="7" height="166" fill="var(--border-sec)" rx="2"/>
+          <rect x="20" y="172" width="300" height="1.5" fill="var(--border-sec)"/>
+          <g id="svg-s-content"></g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAIR -->
+  <div class="section" id="sec-pair">
+    <div style="height:14px"></div>
+
+    <div class="artwork-block">
+      <div class="artwork-block-title">TOP ARTWORK / 上作品</div>
+      <div class="field-row">
+        <div class="field-group">
+          <div class="field-label"><span class="var">H1</span> — 高さ</div>
+          <div class="input-wrap">
+            <input type="number" id="p-H1" placeholder="600" inputmode="numeric" min="0" step="1" oninput="calcPair()">
+            <span class="input-unit">mm</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span class="var">D1</span> — 吊り位置</div>
+          <div class="input-wrap">
+            <input type="number" id="p-D1" placeholder="40" inputmode="numeric" min="0" step="1" oninput="calcPair()">
+            <span class="input-unit">mm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="artwork-block">
+      <div class="artwork-block-title">BOTTOM ARTWORK / 下作品</div>
+      <div class="field-row">
+        <div class="field-group">
+          <div class="field-label"><span class="var">H2</span> — 高さ</div>
+          <div class="input-wrap">
+            <input type="number" id="p-H2" placeholder="500" inputmode="numeric" min="0" step="1" oninput="calcPair()">
+            <span class="input-unit">mm</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span class="var">D2</span> — 吊り位置</div>
+          <div class="input-wrap">
+            <input type="number" id="p-D2" placeholder="35" inputmode="numeric" min="0" step="1" oninput="calcPair()">
+            <span class="input-unit">mm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <div class="field-label"><span class="var">G</span> — 作品間距離</div>
+        <div class="input-wrap">
+          <input type="number" id="p-G" placeholder="60" inputmode="numeric" min="0" step="1" oninput="calcPair()">
+          <span class="input-unit">mm</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span class="var">C</span> — 全体中心高さ</div>
+        <div class="input-wrap">
+          <input type="number" id="p-C" placeholder="1500" inputmode="numeric" min="0" step="1" oninput="calcPair()">
+          <span class="input-unit">mm</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-area" id="res-pair">
+      <div class="result-header">RESULT / スクリューポイント</div>
+      <div class="result-grid">
+        <div class="result-card">
+          <div class="result-card-label">S1 — 上作品<br>top screw</div>
+          <div><span class="result-card-value" id="res-S1">—</span><span class="result-card-unit">mm</span></div>
+        </div>
+        <div class="result-card">
+          <div class="result-card-label">S2 — 下作品<br>bottom screw</div>
+          <div><span class="result-card-value" id="res-S2">—</span><span class="result-card-unit">mm</span></div>
+        </div>
+      </div>
+      <div class="copy-row">
+        <button class="copy-btn" id="copy-p1" onclick="copyResult('res-S1','copy-p1','S1')">S1 コピー</button>
+        <button class="copy-btn" id="copy-p2" onclick="copyResult('res-S2','copy-p2','S2')">S2 コピー</button>
+      </div>
+      <div class="formula-trace" id="trace-pair" style="margin-top:12px"></div>
+      <div class="vis-wrap">
+        <svg id="svg-pair" width="100%" height="200" viewBox="0 0 340 200">
+          <rect x="20" y="8" width="7" height="185" fill="var(--border-sec)" rx="2"/>
+          <rect x="20" y="192" width="300" height="1.5" fill="var(--border-sec)"/>
+          <g id="svg-p-content"></g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end content -->
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', (tab==='single'&&i===0)||(tab==='pair'&&i===1)));
+  document.getElementById('sec-single').classList.toggle('active', tab==='single');
+  document.getElementById('sec-pair').classList.toggle('active', tab==='pair');
+}
+
+function val(id) {
+  const v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) ? null : v;
+}
+
+function copyResult(valId, btnId, prefix) {
+  const v = document.getElementById(valId).textContent;
+  if (v === '—') return;
+  const text = prefix ? `${prefix}: ${v}mm` : `${v}mm`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById(btnId);
+    btn.textContent = 'コピー完了 ✓';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = prefix ? `${prefix} コピー` : 'コピー';
+      btn.classList.remove('copied');
+    }, 1800);
+  });
+}
+
+function calcSingle() {
+  const C=val('s-C'), H=val('s-H'), D=val('s-D');
+  const res = document.getElementById('res-single');
+  if (C===null||H===null||D===null) { res.classList.remove('visible'); return; }
+  res.classList.add('visible');
+  const S = C + H/2 - D;
+  document.getElementById('res-S').textContent = Math.round(S);
+  document.getElementById('trace-single').innerHTML =
+    `S = C + H/2 − D<br>= ${C} + ${H}/2 − ${D}<br>= <strong>${Math.round(S)}</strong>`;
+  drawSingle(C, H, D, S);
+}
+
+function drawSingle(C, H, D, S) {
+  const g = document.getElementById('svg-s-content');
+  const totalH = Math.max(C + H/2 + 40, S + 40, 250);
+  const scale = 164 / totalH;
+  const floorY = 172, wx = 27, artW = 100;
+  const artTop = floorY - (C + H/2)*scale;
+  const artBot = floorY - (C - H/2)*scale;
+  const screwY = floorY - S*scale;
+  const hangerY = artTop + D*scale;
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const artFill = isDark ? '#282826' : '#ffffff';
+  const artStroke = isDark ? '#444' : '#bbb';
+  g.innerHTML = `
+    <rect x="${wx}" y="${artTop.toFixed(1)}" width="${artW}" height="${(artBot-artTop).toFixed(1)}"
+      fill="${artFill}" stroke="${artStroke}" stroke-width="1" rx="2"/>
+    <line x1="${wx}" x2="${wx+artW}" y1="${((artTop+artBot)/2).toFixed(1)}" y2="${((artTop+artBot)/2).toFixed(1)}"
+      stroke="${artStroke}" stroke-width="0.5" stroke-dasharray="3,3"/>
+    <circle cx="${wx}" cy="${screwY.toFixed(1)}" r="5" fill="none" stroke="#E24B4A" stroke-width="1.5"/>
+    <circle cx="${wx}" cy="${screwY.toFixed(1)}" r="2" fill="#E24B4A"/>
+    <circle cx="${wx+artW/2}" cy="${hangerY.toFixed(1)}" r="4" fill="none" stroke="#378ADD" stroke-width="1.2"/>
+    <line x1="${wx+2}" x2="${wx+artW/2}" y1="${screwY.toFixed(1)}" y2="${hangerY.toFixed(1)}"
+      stroke="#888" stroke-width="0.8" stroke-dasharray="2,2"/>
+    <text x="${wx+artW+10}" y="${(screwY+4).toFixed(1)}" fill="#E24B4A" font-size="11" font-weight="500">S=${Math.round(S)}</text>
+    <text x="${wx+artW+10}" y="${(hangerY+4).toFixed(1)}" fill="#378ADD" font-size="10">D</text>`;
+}
+
+function calcPair() {
+  const H1=val('p-H1'),D1=val('p-D1'),H2=val('p-H2'),D2=val('p-D2'),G=val('p-G'),C=val('p-C');
+  const res = document.getElementById('res-pair');
+  if ([H1,D1,H2,D2,G,C].some(v=>v===null)) { res.classList.remove('visible'); return; }
+  res.classList.add('visible');
+  const T = H1+H2+G;
+  const Top = C+T/2;
+  const S1 = Top-D1;
+  const Top2 = Top-H1-G;
+  const S2 = Top2-D2;
+  document.getElementById('res-S1').textContent = Math.round(S1);
+  document.getElementById('res-S2').textContent = Math.round(S2);
+  document.getElementById('trace-pair').innerHTML =
+    `T = ${H1}+${H2}+${G} = ${T}<br>` +
+    `Top = ${C}+${T}/2 = ${Math.round(Top)}<br>` +
+    `S1 = Top−D1 = <strong>${Math.round(S1)}</strong><br>` +
+    `S2 = Top−H1−G−D2 = <strong>${Math.round(S2)}</strong>`;
+  drawPair(H1,D1,H2,D2,G,Top,S1,S2);
+}
+
+function drawPair(H1,D1,H2,D2,G,Top,S1,S2) {
+  const g = document.getElementById('svg-p-content');
+  const totalH = Math.max(Top+40, 250);
+  const scale = 184/totalH;
+  const floorY=192, wx=27, artW=90;
+  const a1top = floorY-Top*scale;
+  const a1bot = a1top+H1*scale;
+  const a2top = a1bot+G*scale;
+  const a2bot = a2top+H2*scale;
+  const sc1Y = floorY-S1*scale;
+  const sc2Y = floorY-S2*scale;
+  const h1Y = a1top+D1*scale;
+  const h2Y = a2top+D2*scale;
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const artFill = isDark ? '#282826' : '#ffffff';
+  const artStroke = isDark ? '#444' : '#bbb';
+  g.innerHTML = `
+    <rect x="${wx}" y="${a1top.toFixed(1)}" width="${artW}" height="${(a1bot-a1top).toFixed(1)}"
+      fill="${artFill}" stroke="${artStroke}" stroke-width="1" rx="2"/>
+    <rect x="${wx}" y="${a2top.toFixed(1)}" width="${artW}" height="${(a2bot-a2top).toFixed(1)}"
+      fill="${artFill}" stroke="${artStroke}" stroke-width="1" rx="2"/>
+    <circle cx="${wx}" cy="${sc1Y.toFixed(1)}" r="5" fill="none" stroke="#E24B4A" stroke-width="1.5"/>
+    <circle cx="${wx}" cy="${sc1Y.toFixed(1)}" r="2" fill="#E24B4A"/>
+    <circle cx="${wx}" cy="${sc2Y.toFixed(1)}" r="5" fill="none" stroke="#D4537E" stroke-width="1.5"/>
+    <circle cx="${wx}" cy="${sc2Y.toFixed(1)}" r="2" fill="#D4537E"/>
+    <circle cx="${wx+artW/2}" cy="${h1Y.toFixed(1)}" r="3.5" fill="none" stroke="#378ADD" stroke-width="1.2"/>
+    <circle cx="${wx+artW/2}" cy="${h2Y.toFixed(1)}" r="3.5" fill="none" stroke="#378ADD" stroke-width="1.2"/>
+    <line x1="${wx+2}" x2="${wx+artW/2}" y1="${sc1Y.toFixed(1)}" y2="${h1Y.toFixed(1)}"
+      stroke="#888" stroke-width="0.7" stroke-dasharray="2,2"/>
+    <line x1="${wx+2}" x2="${wx+artW/2}" y1="${sc2Y.toFixed(1)}" y2="${h2Y.toFixed(1)}"
+      stroke="#888" stroke-width="0.7" stroke-dasharray="2,2"/>
+    <text x="${wx+artW+10}" y="${(sc1Y+4).toFixed(1)}" fill="#E24B4A" font-size="11" font-weight="500">S1=${Math.round(S1)}</text>
+    <text x="${wx+artW+10}" y="${(sc2Y+4).toFixed(1)}" fill="#D4537E" font-size="11" font-weight="500">S2=${Math.round(S2)}</text>`;
+}
+</script>
+</body>
+</html>
